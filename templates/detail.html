@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}{{ card.full_name or '名刺詳細' }}{% endblock %}
+{% block content %}
+
+<div class="flex items-center justify-between mb-4">
+  <a href="{{ url_for('list_view') }}" class="text-sm text-gray-600 hover:text-black">← 一覧に戻る</a>
+  <div class="flex gap-2">
+    <button onclick="reocr()" class="text-sm bg-white border rounded px-3 py-1.5">OCR 再実行</button>
+    <form method="post" action="{{ url_for('delete_card', card_id=card.id) }}" onsubmit="return confirm('この名刺を削除しますか？（画像は processed/ に残ります）');">
+      <button class="text-sm bg-white border border-red-300 text-red-600 rounded px-3 py-1.5">削除</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
+  <!-- 左: 画像 -->
+  <div>
+    <div class="bg-white rounded-lg shadow-sm border p-3 sticky top-20">
+      <img id="card-image"
+           src="{{ url_for('serve_thumb', filename=card.image_filename) }}?size=600"
+           data-full="{{ url_for('serve_image', filename=card.image_filename) }}"
+           alt="" class="w-full rounded border cursor-zoom-in bg-gray-100"
+           onclick="openZoom()">
+      <p class="text-xs text-gray-400 mt-2 truncate" title="{{ card.image_filename }}">{{ card.image_filename }}</p>
+      <p class="text-xs text-gray-400">クリックで拡大</p>
+    </div>
+  </div>
+
+  <!-- 右: フォーム -->
+  <form id="card-form" class="space-y-4">
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">基本情報</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="text-xs text-gray-500">氏名</span>
+          <input name="full_name" value="{{ card.full_name or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">フリガナ</span>
+          <input name="full_name_kana" value="{{ card.full_name_kana or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block col-span-2">
+          <span class="text-xs text-gray-500">役職</span>
+          <input name="position" value="{{ card.position or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">会社</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block col-span-2">
+          <span class="text-xs text-gray-500">会社名</span>
+          <input name="company" value="{{ card.company or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block col-span-2">
+          <span class="text-xs text-gray-500">部署</span>
+          <input name="department" value="{{ card.department or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">連絡先</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="text-xs text-gray-500">電話</span>
+          <input name="phone" value="{{ card.phone or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">携帯</span>
+          <input name="mobile" value="{{ card.mobile or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">FAX</span>
+          <input name="fax" value="{{ card.fax or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">メール</span>
+          <input name="email" type="email" value="{{ card.email or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block col-span-2">
+          <span class="text-xs text-gray-500">Web サイト</span>
+          <input name="website" value="{{ card.website or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">住所</h2>
+      <div class="grid grid-cols-[120px_1fr] gap-3">
+        <label class="block">
+          <span class="text-xs text-gray-500">郵便番号</span>
+          <input name="postal_code" value="{{ card.postal_code or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">住所</span>
+          <input name="address" value="{{ card.address or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">SNS</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="text-xs text-gray-500">LinkedIn</span>
+          <input name="linkedin" value="{{ card.linkedin or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">X (Twitter)</span>
+          <input name="twitter" value="{{ card.twitter or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg shadow-sm border p-4">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">メタ</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="text-xs text-gray-500">交換日</span>
+          <input name="exchange_date" type="date" value="{{ card.exchange_date or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">交換場所・イベント</span>
+          <input name="exchange_place" value="{{ card.exchange_place or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">カテゴリ</span>
+          <select name="category" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+            {% for c in categories %}
+              <option value="{{ c }}" {% if card.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="block">
+          <span class="text-xs text-gray-500">タグ（カンマ区切り）</span>
+          <input name="tags" value="{{ card.tags or '' }}" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">
+        </label>
+        <label class="block col-span-2">
+          <span class="text-xs text-gray-500">メモ</span>
+          <textarea name="notes" rows="3" class="w-full border rounded px-2 py-1.5 text-sm mt-0.5">{{ card.notes or '' }}</textarea>
+        </label>
+      </div>
+    </section>
+
+    <div class="sticky bottom-4 flex justify-end">
+      <button type="button" onclick="saveCard()" class="bg-gray-900 text-white rounded-full px-6 py-2.5 shadow-lg">
+        保存 <span id="save-status" class="text-xs text-gray-300 ml-2"></span>
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- ズームモーダル -->
+<div id="zoom-modal" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-50" onclick="closeZoom(event)">
+  <div class="absolute top-4 right-4 text-white text-sm">ESC で閉じる / クリック&ドラッグで移動 / ホイールでズーム</div>
+  <img id="zoom-img" src="" alt="" class="max-w-none select-none" style="transform: scale(1) translate(0,0); transition: transform 0.1s;">
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const cardId = {{ card.id }};
+
+async function saveCard() {
+  const form = document.getElementById('card-form');
+  const data = Object.fromEntries(new FormData(form));
+  const status = document.getElementById('save-status');
+  status.textContent = '保存中…';
+  try {
+    const res = await fetch(`/cards/${cardId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const j = await res.json();
+    status.textContent = j.success ? '✓ 保存しました' : 'エラー';
+    if (j.success) setTimeout(() => status.textContent = '', 2000);
+  } catch (e) {
+    status.textContent = 'エラー: ' + e.message;
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeZoom({ target: document.getElementById('zoom-modal') });
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    e.preventDefault();
+    saveCard();
+  }
+});
+
+async function reocr() {
+  if (!confirm('OCR を再実行します。連絡先などのフィールドが上書きされます（タグ・メモ・カテゴリ・交換日は維持）。よろしいですか？')) return;
+  const res = await fetch(`/cards/${cardId}/reocr`, { method: 'POST' });
+  const j = await res.json();
+  if (j.success) location.reload();
+  else alert('エラー: ' + (j.error || 'unknown'));
+}
+
+// ----- Zoom modal -----
+let zoomScale = 1, zoomX = 0, zoomY = 0;
+let dragging = false, dragStartX = 0, dragStartY = 0;
+
+function openZoom() {
+  const modal = document.getElementById('zoom-modal');
+  const img = document.getElementById('zoom-img');
+  img.src = document.getElementById('card-image').dataset.full;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  zoomScale = 1; zoomX = 0; zoomY = 0;
+  applyTransform();
+}
+
+function closeZoom(e) {
+  if (e && e.target.id !== 'zoom-modal' && e.target.tagName !== 'DIV') return;
+  document.getElementById('zoom-modal').classList.add('hidden');
+  document.getElementById('zoom-modal').classList.remove('flex');
+}
+
+function applyTransform() {
+  document.getElementById('zoom-img').style.transform =
+    `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
+}
+
+document.getElementById('zoom-modal').addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const delta = -e.deltaY * 0.002;
+  zoomScale = Math.max(0.3, Math.min(8, zoomScale + delta));
+  applyTransform();
+}, { passive: false });
+
+document.getElementById('zoom-img').addEventListener('mousedown', (e) => {
+  dragging = true;
+  dragStartX = e.clientX - zoomX;
+  dragStartY = e.clientY - zoomY;
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  zoomX = e.clientX - dragStartX;
+  zoomY = e.clientY - dragStartY;
+  applyTransform();
+});
+
+document.addEventListener('mouseup', () => { dragging = false; });
+</script>
+{% endblock %}

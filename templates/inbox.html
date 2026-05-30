@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}未処理 - 名刺管理{% endblock %}
+{% block content %}
+
+<div class="flex items-center justify-between mb-4">
+  <div>
+    <h1 class="text-xl font-bold">未処理の名刺</h1>
+    <p class="text-sm text-gray-500"><code class="bg-gray-100 px-1">data/inbox/</code> 配下の画像です</p>
+  </div>
+  <div class="flex gap-2">
+    <button onclick="rescan()" class="text-sm bg-white border rounded px-3 py-2">再スキャン</button>
+    {% if files %}
+      <button onclick="ocrAll()" class="text-sm bg-gray-900 text-white rounded px-3 py-2">全件 OCR</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if files %}
+  <div id="inbox-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for f in files %}
+      <div class="bg-white rounded-lg shadow-sm border p-3" data-filename="{{ f }}">
+        <img src="{{ url_for('serve_inbox_thumb', filename=f) }}?size=400" alt="" class="w-full h-40 object-cover rounded border bg-gray-100" loading="lazy">
+        <div class="text-xs text-gray-500 mt-2 truncate">{{ f }}</div>
+        <div class="flex gap-2 mt-2">
+          <button onclick="ocrOne(this, '{{ f }}')" class="flex-1 text-sm bg-gray-900 text-white rounded px-2 py-1.5">OCR 実行</button>
+          <button onclick="discardOne(this, '{{ f }}')" class="text-sm bg-white border text-gray-600 rounded px-2 py-1.5">破棄</button>
+        </div>
+        <div class="text-xs text-gray-500 mt-1 status"></div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bg-white rounded-lg border p-8 text-center text-gray-500">
+    <p>inbox/ に画像がありません。</p>
+    <p class="text-sm mt-2"><code class="bg-gray-100 px-1">~/claude-hub/business-cards/data/inbox/</code> に JPG / PNG / HEIC を放り込んでください。</p>
+  </div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function ocrOne(btn, filename) {
+  const card = btn.closest('[data-filename]');
+  const status = card.querySelector('.status');
+  btn.disabled = true;
+  status.textContent = 'OCR 実行中…';
+  try {
+    const res = await fetch(`/inbox/${encodeURIComponent(filename)}/ocr`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      status.textContent = '完了 → 詳細へ';
+      location.href = data.redirect;
+    } else {
+      status.textContent = 'エラー: ' + (data.error || 'unknown');
+      btn.disabled = false;
+    }
+  } catch (e) {
+    status.textContent = 'エラー: ' + e.message;
+    btn.disabled = false;
+  }
+}
+
+async function discardOne(btn, filename) {
+  if (!confirm(filename + ' を破棄しますか？（.trash/ に移動）')) return;
+  const res = await fetch(`/inbox/${encodeURIComponent(filename)}/discard`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    btn.closest('[data-filename]').remove();
+  } else {
+    alert('エラー: ' + (data.error || 'unknown'));
+  }
+}
+
+async function ocrAll() {
+  const cards = document.querySelectorAll('#inbox-grid [data-filename]');
+  for (const card of cards) {
+    const filename = card.dataset.filename;
+    const status = card.querySelector('.status');
+    const btn = card.querySelector('button');
+    btn.disabled = true;
+    status.textContent = 'OCR 実行中…';
+    try {
+      const res = await fetch(`/inbox/${encodeURIComponent(filename)}/ocr`, { method: 'POST' });
+      const data = await res.json();
+      status.textContent = data.success ? '✓ 登録済' : 'エラー: ' + (data.error || 'unknown');
+    } catch (e) {
+      status.textContent = 'エラー: ' + e.message;
+    }
+  }
+  setTimeout(() => location.reload(), 800);
+}
+
+async function rescan() {
+  await fetch('/inbox/scan', { method: 'POST' });
+  location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+{
+  "gemini_api_key": "",
+  "gemini_model": "gemini-2.5-flash",
+  "port": 5003,
+  "default_category": "個人"
+}

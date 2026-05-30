@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}名刺一覧{% endblock %}
+{% block content %}
+
+<form method="get" class="bg-white rounded-lg shadow-sm border p-4 mb-4 flex flex-wrap gap-3 items-end">
+  <div class="flex-1 min-w-[200px]">
+    <label class="block text-xs text-gray-500 mb-1">検索（氏名・会社・メモ）</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="例: 田中 / 株式会社..." class="w-full border rounded px-3 py-2 text-sm">
+  </div>
+  <div>
+    <label class="block text-xs text-gray-500 mb-1">カテゴリ</label>
+    <select name="category" class="border rounded px-3 py-2 text-sm">
+      <option value="">すべて</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="block text-xs text-gray-500 mb-1">タグ</label>
+    <input type="text" name="tag" value="{{ tag }}" class="border rounded px-3 py-2 text-sm w-32">
+  </div>
+  <button class="bg-gray-900 text-white text-sm rounded px-4 py-2">絞り込み</button>
+  {% if q or category or tag %}
+    <a href="{{ url_for('list_view') }}" class="text-sm text-gray-500 underline">クリア</a>
+  {% endif %}
+
+  <div class="ml-auto">
+    {% if inbox_count > 0 %}
+      <a href="{{ url_for('inbox_view') }}" class="inline-block bg-amber-500 text-white text-sm rounded px-3 py-2">未処理 {{ inbox_count }} 件 →</a>
+    {% else %}
+      <a href="{{ url_for('inbox_view') }}" class="inline-block text-sm text-gray-500">未処理 0 件</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if cards %}
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for c in cards %}
+      <a href="{{ url_for('detail_view', card_id=c.id) }}" class="bg-white rounded-lg shadow-sm border hover:shadow-md transition p-3 flex gap-3">
+        <img src="{{ url_for('serve_thumb', filename=c.image_filename) }}?size=200" alt="" class="w-24 h-16 object-cover rounded border bg-gray-100" loading="lazy">
+        <div class="flex-1 min-w-0">
+          <div class="font-medium truncate">{{ c.full_name or '(氏名未入力)' }}</div>
+          <div class="text-sm text-gray-600 truncate">{{ c.company or '' }}</div>
+          <div class="text-xs text-gray-500 truncate">{{ c.position or '' }}{% if c.department %} / {{ c.department }}{% endif %}</div>
+          <div class="text-xs text-gray-400 mt-1 flex gap-2 items-center flex-wrap">
+            {% if c.exchange_date %}<span>📅 {{ c.exchange_date }}</span>{% endif %}
+            {% if c.category %}<span class="bg-gray-100 px-1.5 py-0.5 rounded">{{ c.category }}</span>{% endif %}
+            {% if c.tags %}{% for t in c.tags.split(',') if t.strip() %}<span class="text-blue-600">#{{ t.strip() }}</span>{% endfor %}{% endif %}
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bg-white rounded-lg border p-8 text-center text-gray-500">
+    {% if q or category or tag %}
+      該当する名刺がありません。条件をクリアしてみてください。
+    {% else %}
+      まだ名刺が登録されていません。<br>
+      <a href="{{ url_for('inbox_view') }}" class="text-blue-600 underline">未処理画面</a> から取り込みを始めるか、<code class="bg-gray-100 px-1">data/inbox/</code> に画像を置いてください。
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,13 @@
+config.json
+data/cards.db
+data/cards.db-journal
+data/cards.db-shm
+data/cards.db-wal
+data/inbox/
+data/processed/
+data/.image_cache/
+data/.trash/
+__pycache__/
+*.pyc
+.venv/
+.env

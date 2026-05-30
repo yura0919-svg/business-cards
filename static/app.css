@@ -1,0 +1,4 @@
+/* Tailwind CDN で大半をカバー。微調整のみここに */
+
+#zoom-modal.flex { display: flex; }
+#zoom-img { will-change: transform; }
